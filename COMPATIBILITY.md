@@ -10,6 +10,8 @@
 
 **為何新舊不能並存於同一版**：GMA **25.0** 移除了 `mediation.VersionInfo`；`Adapter.getVersionInfo()` / `getSDKVersionInfo()` 的回傳型別是綁死的，一份 adapter build 只能站在此斷點的一邊。因此以 **GMA 25.0** 為分界：舊版對應 ≤24.x、新版對應 25.0+。
 
+**5.6.7 實機驗證過的版本**：`play-services-ads` 25.3.0、25.5.0，`ads-mobile-sdk`（Next-Gen）1.4.0、1.7.0，都是透過 AdMob。Ad Manager adapter 的邏輯與 AdMob 相同，但只做過編譯與 R8 靜態檢查，**沒有實機驗證**。
+
 適用三個 adapter：`trek-admob-mediation`、`trek-gam-mediation`、`trek-max-mediation`（同版本線）。
 
 ## 與 Trek Ads SDK（`trek-ads`）的版本配對
@@ -18,7 +20,8 @@ mediation 與 `trek-ads` 是**兩個獨立版號**：mediation 只在自身有�
 
 | Trek mediation | trek-ads（POM 自動拉入） | 說明 |
 |---|---|---|
-| **5.6.6** | 5.6.6 | SDK：修正 App 用 R8 full mode（Android Gradle Plugin 8.0 起預設）壓縮後，每個 Trek 請求都在執行時失敗、透過 AdMob 或 Ad Manager 只會 no fill 的問題；`trek-ads` 自帶需要的 keep 規則，Retrofit 升到 2.12.0。adapter：AdMob 與 Ad Manager adapter 自帶 Room 的 keep 規則，修正 App 用 R8 full mode 壓縮後一啟動就當在 `WorkDatabase` 的問題（Google Mobile Ads SDK 帶進的 WorkManager 2.7.0／Room 2.2.5 的規則沒有保留資料庫的建構子） |
+| **5.6.7** | 5.6.7 | SDK：修正廣告 view 拿到的 context 在 Activity 外面又包了一層時（例如 React Native），App 進背景後曝光倒數和影片不會暫停、多媒體廣告的彈窗誤開成全螢幕的問題（App 的 Activity 必須是 `FragmentActivity` 或 `AppCompatActivity`，否則彈窗仍會開成全螢幕）；修正在彈窗內點擊、開啟瀏覽器後，回到 App 時彈窗沒有關閉的問題；修正把同一個 `User` 物件重複傳給 `setUserInfo` 或 `Tracker.setUser` 時，信箱和電話會被重複雜湊的問題，SDK 也不再改動 App 傳入的 `User`（換帳號後要再呼叫一次 `Tracker.setUser`，重複使用同一個 `User` 物件也一樣）。adapter：AdMob 與 Ad Manager 的 banner 被 Google Mobile Ads SDK 換掉或 `AdView` 銷毀時立即銷毀，不再留到 Activity 結束 |
+| 5.6.6 | 5.6.6 | SDK：修正 App 用 R8 full mode（Android Gradle Plugin 8.0 起預設）壓縮後，每個 Trek 請求都在執行時失敗、透過 AdMob 或 Ad Manager 只會 no fill 的問題；`trek-ads` 自帶需要的 keep 規則，Retrofit 升到 2.12.0。adapter：AdMob 與 Ad Manager adapter 自帶 Room 的 keep 規則，修正 App 用 R8 full mode 壓縮後一啟動就當在 `WorkDatabase` 的問題（Google Mobile Ads SDK 帶進的 WorkManager 2.7.0／Room 2.2.5 的規則沒有保留資料庫的建構子） |
 | 5.6.5 | 5.6.5 | SDK：載入失敗改帶錯誤碼 `TrekAdError`（800 沒有廣告、900 其他失敗、901 尚未初始化、1000 placeUid 空白），尚未初始化時不再拋出例外；`constraintlayout` 改為 api 依賴；OkHttp 升到 4.12.1；CatRun 素材顯示修正；新增 `onAdMediaLoaded`。adapter：AdMob 與 Ad Manager 的原生廣告 extras 新增 `adType`，表示廣告所屬的 Trek 版位類型，值為 `NATIVE`（Native Ad 版位）、`NATIVE_MULTIMEDIA`（Native Multimedia Ad 版位）或 `BANNER`；Trek 沒有廣告可填時回報 `ERROR_CODE_NO_FILL`，其他失敗回報 `ERROR_CODE_INTERNAL_ERROR` |
 | 5.6.4 | 5.6.4 | 隱私修正：SDK 與 adapter 預設不再寫 logcat，adapter 的 log 改依 `TrekAds.setLogLevel`；SDK 同版升 OM SDK 1.6.9 |
 | 5.6.3 | 5.6.2 | mediation-only 修復（無 MediaView 版型的曝光／OM 量測），SDK 無變動 |

@@ -1,6 +1,8 @@
 package com.aotter.trek.gam.mediation.ads
 
 
+import android.os.Handler
+import android.os.Looper
 import com.aotter.net.trek.TrekAds
 import com.aotter.net.trek.TrekLogLevel
 import com.aotter.net.trek.ads.TrekAdRequest
@@ -9,15 +11,24 @@ import com.aotter.trek.gam.mediation.BuildConfig
 import com.aotter.trek.gam.mediation.TrekGamDataKey
 import com.aotter.trek.gam.mediation.extension.logAt
 import com.google.android.gms.ads.mediation.MediationAdLoadCallback
+import com.google.android.gms.ads.mediation.MediationAdapter
 import com.google.android.gms.ads.mediation.MediationBannerAd
 import com.google.android.gms.ads.mediation.MediationBannerAdCallback
 import com.google.android.gms.ads.mediation.MediationBannerAdConfiguration
 import org.json.JSONObject
+import java.lang.ref.WeakReference
 
 
-class TrekGamCustomEventBanner : TrekGamCustomEventBase() {
+// MediationAdapter is deprecated, but it is how classic GMA tells an adapter its ad was dropped (see onDestroy).
+@Suppress("DEPRECATION")
+class TrekGamCustomEventBanner : TrekGamCustomEventBase(), MediationAdapter {
 
     private var TAG: String = TrekGamCustomEventBanner::class.java.simpleName
+
+    // Weak: Next-Gen never calls onDestroy and may keep this adapter, which must not keep the banner.
+    private var trekBannerAdView: WeakReference<TrekBannerAdView>? = null
+
+    private var destroyed = false
 
     override fun loadBannerAd(
         mediationNativeAdConfiguration: MediationBannerAdConfiguration,
@@ -74,7 +85,9 @@ class TrekGamCustomEventBanner : TrekGamCustomEventBase() {
                 object : TrekAds.OnInitializationCompleteListener {
                     override fun onInitializationComplete() {
 
-                        TrekBannerAdView(context, null).apply {
+                        if (destroyed) return
+
+                        trekBannerAdView = WeakReference(TrekBannerAdView(context, null).apply {
 
                             val trekGamCustomBannerEventLoader =
                                 TrekGamCustomBannerEventLoader(this, mediationAdLoadCallback)
@@ -100,7 +113,7 @@ class TrekGamCustomEventBanner : TrekGamCustomEventBase() {
 
                             this.loadAd(trekAdRequest)
 
-                        }
+                        })
 
                     }
                 }
@@ -113,5 +126,30 @@ class TrekGamCustomEventBanner : TrekGamCustomEventBase() {
         }
 
     }
+
+    /**
+     * Classic GMA calls this when it drops the ad: its AdView was destroyed, or a refresh replaced it. It is the only
+     * signal a mediation banner gets, so destroy the banner here instead of leaving it to the Activity's end. Next-Gen
+     * never calls it; the core lets those banners be collected.
+     */
+    override fun onDestroy() {
+
+        logAt(TrekLogLevel.DETAIL, TAG, "Banner dropped by GMA, destroy.")
+
+        destroyed = true
+
+        val banner = trekBannerAdView?.get() ?: return
+
+        trekBannerAdView = null
+
+        // The banner's WebView must be destroyed on the main thread.
+        if (Looper.myLooper() == Looper.getMainLooper()) banner.destroy() else Handler(Looper.getMainLooper()).post { banner.destroy() }
+
+    }
+
+    // The banner follows the Activity's lifecycle itself.
+    override fun onPause() {}
+
+    override fun onResume() {}
 
 }
