@@ -4,7 +4,13 @@
 https://trek.gitbook.io/aottertrek-sdk-doc/android/admob-mediation
 
 ### Trek AdMob Mediation release change log
-- 2026/11/17 release - Mediation `5.6.6` (Recommend)
+- 2026/12/29 release - Mediation `5.6.7` (Recommend)
+  - AdMob and Ad Manager adapters: a Trek banner that the Google Mobile Ads SDK drops, on refresh or when its `AdView` is destroyed, is now destroyed right away. Before, dropped banners stayed in memory until the Activity ended
+  - Depends on trek-ads `5.6.7`
+    - Fix: when the context of an ad view wraps the Activity, as in React Native, the impression countdown and videos now pause while the app is in the background, and the popup of a Native Multimedia Ad no longer opens full screen. The popup needs the Activity to be a `FragmentActivity` or `AppCompatActivity`; otherwise it still opens full screen
+    - Fix: the popup of a Native Multimedia Ad now closes after a click in it opens the browser. Before, it was still open when the user came back to the app
+    - Fix: an email or phone number is now hashed only once. Before, each time the app passed the same `User` object to `setUserInfo` or `Tracker.setUser`, the values were hashed again, so ad requests and tracker events carried wrong hashes. The SDK also no longer changes the `User` object the app passes in: after an account switch, call `Tracker.setUser` again even if the app reuses one `User` object
+- 2026/11/17 release - Mediation `5.6.6`
   - Depends on trek-ads `5.6.6`: apps minified with R8 full mode (the default since Android Gradle Plugin 8.0) no longer fail every Trek request, which through AdMob and Ad Manager showed up as no fill. trek-ads ships the keep rules it needs, and Retrofit moves to 2.12.0
   - The AdMob and Ad Manager adapters ship a keep rule for Room. The Google Mobile Ads SDK pulls in an older WorkManager whose Room rules do not keep the database constructor, so an app minified with R8 full mode crashed at startup in `WorkDatabase`
 - 2026/11/05 release - Mediation `5.6.5`
